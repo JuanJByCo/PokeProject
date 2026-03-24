@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>REAPER MIDI Visual</title>
+
+  <style>
+    body {
+      margin: 0;
+      background: black;
+      color: white;
+      font-family: Arial, sans-serif;
+      text-align: center;
+    }
+
+    h1 {
+      margin-top: 20px;
+    }
+
+    #status {
+      margin: 10px;
+      color: #00ffcc;
+    }
+
+    button {
+      padding: 12px 25px;
+      font-size: 16px;
+      cursor: pointer;
+      background: #00ffcc;
+      border: none;
+      border-radius: 5px;
+    }
+
+    #viewer {
+      margin-top: 20px;
+      max-width: 80%;
+      border: 3px solid white;
+      transition: opacity 0.3s ease-in-out;
+    }
+  </style>
+
+</head>
+
+<body>
+
+  <h1>Visual MIDI (REAPER)</h1>
+
+<button onclick="initMIDI()">Activar MIDI</button>
+
+  <div id="status">Estado: esperando activación...</div>
+
+  <img id="viewer" src="img1.jpg">
+
+<script>
+
+let currentImage = "img1.jpg";
+
+function showImage(src) {
+  if (src === currentImage) return;
+
+  const img = document.getElementById("viewer");
+
+  img.style.opacity = 0;
+
+  setTimeout(() => {
+    img.src = src;
+    img.style.opacity = 1;
+    currentImage = src;
+  }, 150);
+}
+
+function updateStatus(text) {
+  document.getElementById("status").innerText = text;
+}
+
+function initMIDI() {
+
+  if (!navigator.requestMIDIAccess) {
+    alert("Tu navegador no soporta Web MIDI 😢 (usa Chrome)");
+    return;
+  }
+
+  navigator.requestMIDIAccess().then(access => {
+
+    const inputs = access.inputs;
+
+    if (inputs.size === 0) {
+      updateStatus("⚠️ No hay dispositivos MIDI detectados");
+      return;
+    }
+
+    updateStatus("✅ MIDI conectado. Esperando señales...");
+
+    for (let input of inputs.values()) {
+
+      input.onmidimessage = (msg) => {
+
+        const [status, note, velocity] = msg.data;
+
+        // NOTE ON
+        if (status === 144 && velocity > 0) {
+
+          console.log("Nota recibida:", note);
+          updateStatus("🎹 Nota: " + note);
+
+          switch(note) {
+            case 60:
+              showImage("img1.jpg"); // C4
+              break;
+
+            case 62:
+              showImage("img2.jpg"); // D4
+              break;
+
+            case 64:
+              showImage("img3.jpg"); // E4
+              break;
+
+            case 66:
+              showImage("img4.jpg"); // F4
+              break;
+          }
+        }
+      };
+    }
+
+  }).catch(err => {
+    console.error(err);
+    updateStatus("❌ Error al iniciar MIDI");
+  });
+}
+
+</script>
+
+</body>
+</html>
